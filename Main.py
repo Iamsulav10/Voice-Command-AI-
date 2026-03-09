@@ -1,6 +1,5 @@
 
 
-# ── Standard library ──────────────────────────────────────────────
 import os
 import sys
 import time
@@ -18,7 +17,6 @@ from typing import Optional, Callable
 from dataclasses import dataclass, field
 from functools import wraps
 
-# ── Third-party (install via requirements.txt) ───────────────────
 try:
     import speech_recognition as sr
     import pyttsx3
@@ -31,7 +29,7 @@ except ImportError as e:
     sys.exit(1)
 
 
-load_dotenv()  # loads .env file from cwd
+load_dotenv()  
 
 BASE_DIR   = Path(__file__).parent
 CONFIG_FILE = BASE_DIR / "config.yaml"
@@ -41,14 +39,14 @@ DEFAULT_CONFIG = {
     "assistant": {
         "name": "Jarvis",
         "wake_words": ["jarvis", "hey jarvis", "ok jarvis"],
-        "voice_rate": 180,          # words per minute
-        "voice_volume": 0.9,        # 0.0 – 1.0
-        "voice_gender": "male",     # male | female
+        "voice_rate": 180,          
+        "voice_volume": 0.9,        
+        "voice_gender": "male",     
         "language": "en-US",
-        "energy_threshold": 300,    # mic sensitivity
-        "pause_threshold": 0.8,     # seconds of silence = end of phrase
-        "phrase_time_limit": 15,    # max seconds per utterance
-        "ambient_duration": 1,      # seconds for noise calibration
+        "energy_threshold": 300,    
+        "pause_threshold": 0.8,     
+        "phrase_time_limit": 15,    
+        "ambient_duration": 1,      
     },
     "ai": {
         "model": "claude-sonnet-4-20250514",
@@ -65,8 +63,8 @@ DEFAULT_CONFIG = {
     },
     "features": {
         "wake_word_enabled": True,
-        "ai_fallback": True,        # send unknown commands to Claude
-        "sound_effects": False,     # play chime on activation
+        "ai_fallback": True,        
+        "sound_effects": False,     
         "log_conversations": True,
     },
 }
@@ -78,7 +76,6 @@ def load_config() -> dict:
     if CONFIG_FILE.exists():
         with open(CONFIG_FILE, "r") as f:
             user_cfg = yaml.safe_load(f) or {}
-        # Deep merge top-level keys
         for section, values in user_cfg.items():
             if section in cfg and isinstance(cfg[section], dict):
                 cfg[section].update(values)
@@ -507,7 +504,6 @@ def cmd_date(_text: str) -> str:
     priority=2,
 )
 def cmd_set_timer(text: str) -> str:
-    # Extract minutes from phrases like "timer for 5 minutes"
     m = re.search(r"(\d+)\s*(minute|min|second|sec|hour|hr)", text)
     if not m:
         return "I couldn't figure out the duration. Please say something like 'set a timer for 5 minutes'."
@@ -523,7 +519,6 @@ def cmd_set_timer(text: str) -> str:
 
     def _timer_thread():
         time.sleep(seconds)
-        # Re-use the global speech engine if available
         try:
             _global_engine.speak(f"Sir, your {amount} {unit_label} timer is up!")
         except Exception:
@@ -555,8 +550,7 @@ def cmd_help(_text: str) -> str:
     priority=1,
 )
 def cmd_clear_memory(_text: str) -> str:
-    # Memory cleared by assistant.py loop directly
-    return "__CLEAR_MEMORY__"   # sentinel handled in main loop
+    return "__CLEAR_MEMORY__"   
 
 
 @registry.register(
@@ -577,7 +571,7 @@ def cmd_intro(_text: str) -> str:
     priority=1,
 )
 def cmd_sleep(_text: str) -> str:
-    return "__SLEEP__"   # sentinel handled in main loop
+    return "__SLEEP__"   
 
 
 
@@ -601,10 +595,8 @@ class JarvisAssistant:
         global _global_engine
         _global_engine = self.tts
 
-        # Graceful Ctrl-C shutdown
         signal.signal(signal.SIGINT, self._handle_exit)
 
-    # ── Helpers ──────────────────────────────────────────────────
 
     def _say(self, text: str):
         self.tts.speak(text)
@@ -673,28 +665,19 @@ class JarvisAssistant:
             if not text:
                 continue
 
-            # ── Wake-word mode ────────────────────────────────
             if use_wake_word:
                 if not self._awake:
                     if self._is_wake_word(text):
                         self._awake = True
                         self._say("Yes sir, I'm listening.")
-                    # else: silently ignore (user didn't say wake word)
                 else:
-                    # Already awake — process the command
                     self._process(text)
-                    # Auto-sleep after one command (set to False for
-                    # continuous mode — leave True for privacy/battery)
                     self._awake = False
 
-            # ── Continuous mode (no wake word) ────────────────
             else:
                 self._process(text)
 
 
-# ─────────────────────────────────────────────────────────────────
-#  ENTRY POINT
-# ─────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     assistant = JarvisAssistant()
